@@ -279,3 +279,47 @@ def test_watchlist_duplicate(db_session, monkeypatch):
     service.add(WatchlistCreate(ticker="NVDA"))
     with pytest.raises(Exception):
         service.add(WatchlistCreate(ticker="NVDA"))
+
+
+def test_predict_endpoint(client, monkeypatch):
+    from datetime import datetime, timezone
+
+    def _fake(self, ticker, horizon_days=7, history_period="1y", model="ensemble"):
+        return {
+            "ticker": ticker.upper(),
+            "model": model,
+            "history_period": history_period,
+            "horizon_days": horizon_days,
+            "last_close": 100.0,
+            "last_date": datetime(2024, 6, 1, tzinfo=timezone.utc),
+            "predicted_close": 102.0,
+            "expected_change_percent": 2.0,
+            "outlook": "bullish",
+            "confidence": 61.5,
+            "metrics": {"mae": 1.0, "rmse": 1.2, "r2": 0.4, "mape": 1.1},
+            "feature_importance": [
+                {"feature": "return_1", "importance": 0.2, "source_model": "forest"}
+            ],
+            "history": [
+                {"date": datetime(2024, 5, 30, tzinfo=timezone.utc), "close": 99.0}
+            ],
+            "forecast": [
+                {
+                    "date": datetime(2024, 6, 3, tzinfo=timezone.utc),
+                    "day": 1,
+                    "predicted": 101.0,
+                    "low": 99.0,
+                    "high": 103.0,
+                }
+            ],
+            "disclaimer": "test",
+            "generated_at": datetime(2024, 6, 1, tzinfo=timezone.utc),
+            "provider": "mock",
+        }
+
+    monkeypatch.setattr("api.prediction_api.PredictionService.predict", _fake)
+    response = client.get("/api/v1/predict/AAPL?horizon_days=5&model=ensemble")
+    assert response.status_code == 200
+    body = response.json()
+    assert body["ticker"] == "AAPL"
+    assert body["outlook"] == "bullish"

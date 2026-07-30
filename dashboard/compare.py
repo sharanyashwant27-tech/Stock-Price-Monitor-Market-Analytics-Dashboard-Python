@@ -1,12 +1,22 @@
-"""Multi-stock comparison page."""
-
 from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+# Project root for charts/services; this dir for sibling modules (api_client, ui).
+_HERE = Path(__file__).resolve().parent
+_ROOT = _HERE.parent
+for _p in (str(_ROOT), str(_HERE)):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
+
+# Multi-stock comparison page.
 
 import streamlit as st
 
-from dashboard.api_client import api_get, show_api_error
+from api_client import api_get, show_api_error
 from charts.indicators import comparison_chart
-from dashboard.ui import hero, inject_styles
+from ui import hero, inject_styles
 
 inject_styles()
 hero("Multi-Stock Comparison", "Normalized performance comparison across tickers")

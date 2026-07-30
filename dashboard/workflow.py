@@ -1,6 +1,16 @@
-"""Sample end-to-end workflow: Search → Fetch → Display → Watchlist → Alert → Email."""
-
 from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+# Project root for charts/services; this dir for sibling modules (api_client, ui).
+_HERE = Path(__file__).resolve().parent
+_ROOT = _HERE.parent
+for _p in (str(_ROOT), str(_HERE)):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
+
+# Sample end-to-end workflow: Search -> Fetch -> Display -> Watchlist -> Alert -> Email.
 
 import streamlit as st
 
@@ -10,13 +20,13 @@ from charts.indicators import (
     macd_chart,
     rsi_chart,
 )
-from dashboard.api_client import api_get, api_post, show_api_error
-from dashboard.ui import fmt_money, fmt_pct, hero, inject_styles, step_card, section_title
+from api_client import api_get, api_post, show_api_error
+from ui import fmt_money, fmt_pct, hero, inject_styles, step_card, section_title
 
 inject_styles()
 hero(
     "Sample Workflow",
-    "Search → Fetch → Price · Chart · Indicators → Watchlist → Alert → Email",
+    "Search -> Fetch -> Price  |  Chart  |  Indicators -> Watchlist -> Alert -> Email",
 )
 
 # Progress tracker
@@ -43,8 +53,8 @@ for i, (col, label) in enumerate(zip(progress_cols, STEPS, strict=True), start=1
 
 st.divider()
 
-# ── Step 1: Search ──────────────────────────────────────────────────────────
-section_title("1 · Search")
+# â”€â”€ Step 1: Search â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+section_title("1  |  Search")
 s1, s2 = st.columns([3, 1])
 query = s1.text_input(
     "Search stocks by ticker or name",
@@ -82,8 +92,8 @@ else:
 
 st.divider()
 
-# ── Step 2 & 3: Fetch + Display ─────────────────────────────────────────────
-section_title("2–3 · Fetch & display price, chart, indicators")
+# â”€â”€ Step 2 & 3: Fetch + Display â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+section_title("2-3  |  Fetch & display price, chart, indicators")
 f1, f2 = st.columns([1, 3])
 if f1.button("Fetch stock data", type="primary", use_container_width=True):
     symbol = (st.session_state.get("wf_selected") or "AAPL").upper().strip()
@@ -108,13 +118,13 @@ quote = st.session_state.get("wf_quote")
 history = st.session_state.get("wf_history")
 
 if quote:
-    st.markdown(f"**{quote.get('ticker')}** — {quote.get('name') or 'Quote'}")
+    st.markdown(f"**{quote.get('ticker')}** - {quote.get('name') or 'Quote'}")
     m1, m2, m3, m4, m5 = st.columns(5)
     m1.metric("Price", fmt_money(quote.get("price")))
     m2.metric("Change", fmt_money(quote.get("change")), fmt_pct(quote.get("change_percent")))
-    m3.metric("Volume", f"{quote['volume']:,}" if quote.get("volume") else "—")
+    m3.metric("Volume", f"{quote['volume']:,}" if quote.get("volume") else "-")
     m4.metric("Market Cap", fmt_money(quote.get("market_cap")))
-    m5.metric("P/E", f"{quote['pe_ratio']:.2f}" if quote.get("pe_ratio") else "—")
+    m5.metric("P/E", f"{quote['pe_ratio']:.2f}" if quote.get("pe_ratio") else "-")
 
 if history:
     df = history_to_dataframe(history)
@@ -135,8 +145,8 @@ if history:
 
 st.divider()
 
-# ── Step 4: Watchlist ───────────────────────────────────────────────────────
-section_title("4 · Add to watchlist")
+# â”€â”€ Step 4: Watchlist â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+section_title("4  |  Add to watchlist")
 symbol = (st.session_state.get("wf_selected") or (quote or {}).get("ticker") or "AAPL").upper()
 w1, w2 = st.columns([1, 3])
 if w1.button(f"Add {symbol} to watchlist", type="primary", use_container_width=True):
@@ -155,12 +165,12 @@ if w1.button(f"Add {symbol} to watchlist", type="primary", use_container_width=T
                 show_api_error(exc)
 
 if st.session_state.get("wf_watchlist_added"):
-    st.caption(f"✓ {symbol} is on your watchlist.")
+    st.caption(f"âœ“ {symbol} is on your watchlist.")
 
 st.divider()
 
-# ── Step 5: Create alert ────────────────────────────────────────────────────
-section_title("5 · Create alert")
+# â”€â”€ Step 5: Create alert â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+section_title("5  |  Create alert")
 if "wf_delivery" not in st.session_state:
     try:
         st.session_state["wf_delivery"] = api_get("/alerts/delivery-status")
@@ -213,17 +223,17 @@ with st.form("wf_create_alert"):
 
 st.divider()
 
-# ── Step 6: Receive email ───────────────────────────────────────────────────
-section_title("6 · Receive email")
+# â”€â”€ Step 6: Receive email â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+section_title("6  |  Receive email")
 st.caption(
     "Alerts are delivered to the **local inbox** automatically. "
     "Real Gmail/SMTP is optional and not required for this workflow."
 )
 
 if delivery.get("email_enabled") and delivery.get("smtp_configured"):
-    st.success(f"SMTP is ON ({delivery.get('smtp_host')}) — real emails will also be sent.")
+    st.success(f"SMTP is ON ({delivery.get('smtp_host')}) - real emails will also be sent.")
 else:
-    st.success("Local inbox is ready — triggered alerts appear below (no SMTP setup needed).")
+    st.success("Local inbox is ready - triggered alerts appear below (no SMTP setup needed).")
 
 with st.expander("Optional: configure real SMTP email later", expanded=False):
     st.markdown(
@@ -258,7 +268,7 @@ if st.button("Check alerts & open inbox", type="primary"):
             st.session_state["wf_check_result"] = result
             count = result.get("triggered_count", 0)
             if count:
-                st.success(f"{count} alert(s) triggered — notification delivered to local inbox.")
+                st.success(f"{count} alert(s) triggered - notification delivered to local inbox.")
             else:
                 st.info(
                     "No alerts triggered yet. Recreate the alert with a target the live price "
@@ -279,7 +289,7 @@ if st.session_state.get("wf_email_checked"):
         pending = api_get("/alerts/desktop/pending")
         if pending:
             for note in pending:
-                st.toast(f"{note.get('title')}: {note.get('body')}", icon="🔔")
+                st.toast(f"{note.get('title')}: {note.get('body')}", icon="\U0001f514")
             api_post(
                 "/alerts/desktop/ack",
                 json={"alert_ids": [n["alert_id"] for n in pending]},
@@ -297,12 +307,12 @@ except Exception:  # noqa: BLE001
     outbox = (delivery.get("latest_outbox") if delivery else None)
 
 if outbox and outbox.get("body"):
-    st.markdown("**Inbox — latest alert email**")
+    st.markdown("**Inbox - latest alert email**")
     st.text_area("Received message", value=outbox["body"], height=220, disabled=True)
     st.caption(f"Saved at: {outbox.get('path') or outbox.get('updated_at') or 'local outbox'}")
     st.session_state["wf_email_checked"] = True
 elif st.session_state.get("wf_email_checked"):
-    st.caption("Inbox is empty for this check — trigger an alert to receive a message here.")
+    st.caption("Inbox is empty for this check - trigger an alert to receive a message here.")
 
 if (
     st.session_state.get("wf_watchlist_added")
@@ -312,4 +322,4 @@ if (
     and outbox.get("body")
 ):
     st.balloons()
-    st.success("Workflow complete — search, chart, watchlist, alert, and email inbox verified.")
+    st.success("Workflow complete - search, chart, watchlist, alert, and email inbox verified.")

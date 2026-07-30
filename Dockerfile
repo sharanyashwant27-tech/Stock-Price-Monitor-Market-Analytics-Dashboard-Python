@@ -4,7 +4,7 @@
 
 FROM python:3.12-slim
 
-ARG APP_VERSION=1.0.1
+ARG APP_VERSION=1.0.2
 
 LABEL org.opencontainers.image.title="Stock Price Monitor & Market Analytics Dashboard" \
       org.opencontainers.image.description="FastAPI + Streamlit stock monitoring stack with README" \
@@ -20,13 +20,17 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PIP_NO_CACHE_DIR=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \
     APP_VERSION=${APP_VERSION} \
+    PYTHONPATH=/app \
     API_HOST=0.0.0.0 \
     API_PORT=8907 \
     DASHBOARD_PORT=8906 \
     API_BASE_URL=http://127.0.0.1:8907/api/v1 \
     API_HEALTH_URL=http://127.0.0.1:8907/health \
     STREAMLIT_SERVER_HEADLESS=true \
-    STREAMLIT_BROWSER_GATHER_USAGE_STATS=false
+    STREAMLIT_BROWSER_GATHER_USAGE_STATS=false \
+    STREAMLIT_SERVER_ENABLE_CORS=false \
+    STREAMLIT_SERVER_ENABLE_XSRF_PROTECTION=false \
+    STREAMLIT_SERVER_ENABLE_WEBSOCKET_COMPRESSION=false
 
 # System deps for scientific Python wheels / healthchecks
 RUN apt-get update && apt-get install -y --no-install-recommends \

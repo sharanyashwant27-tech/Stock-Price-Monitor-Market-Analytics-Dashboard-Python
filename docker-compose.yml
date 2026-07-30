@@ -8,18 +8,20 @@ services:
       context: .
       dockerfile: Dockerfile
       args:
-        APP_VERSION: "1.0.1"
-    image: stock-price-monitor:1.0.1
+        APP_VERSION: "1.0.2"
+    image: stock-price-monitor:1.0.2
     # Also available after build as stock-price-monitor:latest via `docker tag`
     container_name: stock-price-monitor
+    # Bind IPv4 loopback explicitly — plain "localhost" can hit a flaky
+    # Docker Desktop / WSL IPv6 path and surface as connection timeouts.
     ports:
-      - "8907:8907"
-      - "8906:8906"
+      - "127.0.0.1:8907:8907"
+      - "127.0.0.1:8906:8906"
     # Optional overrides: copy .env.example → .env and uncomment:
     # env_file: [.env]
     environment:
       APP_NAME: Stock Price Monitor
-      APP_VERSION: "1.0.1"
+      APP_VERSION: "1.0.2"
       API_HOST: 0.0.0.0
       API_PORT: 8907
       DASHBOARD_PORT: 8906
@@ -29,6 +31,9 @@ services:
       DATABASE_URL: sqlite:///./data/stock_monitor.db
       MARKET_DATA_PROVIDER: yfinance
       ALERT_EMAIL_ENABLED: "false"
+      STREAMLIT_SERVER_ENABLE_CORS: "false"
+      STREAMLIT_SERVER_ENABLE_XSRF_PROTECTION: "false"
+      STREAMLIT_SERVER_ENABLE_WEBSOCKET_COMPRESSION: "false"
     volumes:
       - stock_data:/app/data
       - stock_exports:/app/exports

@@ -39,15 +39,21 @@ class MarketService:
     def __init__(self) -> None:
         self.stocks = StockService()
 
-    def indices(self) -> dict:
+    def indices(self, *, refresh: bool = False) -> dict:
         """Lightweight indices-only payload for live monitoring."""
         cache_key = "market:indices"
-        cached = market_cache.get(cache_key)
-        if cached is not None:
-            return cached
+        if refresh:
+            market_cache.delete(cache_key)
+        else:
+            cached = market_cache.get(cache_key)
+            if cached is not None:
+                return cached
 
         symbols = [idx["symbol"] for idx in MAJOR_INDICES]
-        quotes = {q["ticker"]: q for q in self.stocks.get_quotes(symbols, rich=False)}
+        quotes = {
+            q["ticker"]: q
+            for q in self.stocks.get_quotes(symbols, rich=False, use_cache=not refresh)
+        }
         name_map = {idx["symbol"]: idx["name"] for idx in MAJOR_INDICES}
         indices = []
         for symbol in symbols:
@@ -68,16 +74,25 @@ class MarketService:
         market_cache.set(cache_key, payload, OVERVIEW_TTL)
         return payload
 
-    def overview(self) -> dict:
+    def overview(self, *, refresh: bool = False) -> dict:
         cache_key = "market:overview"
-        cached = market_cache.get(cache_key)
-        if cached is not None:
-            return cached
+        if refresh:
+            market_cache.delete(cache_key)
+            market_cache.delete("market:indices")
+        else:
+            cached = market_cache.get(cache_key)
+            if cached is not None:
+                return cached
 
         index_symbols = [idx["symbol"] for idx in MAJOR_INDICES]
         all_symbols = index_symbols + SCAN_UNIVERSE
         try:
-            quotes = {q["ticker"]: q for q in self.stocks.get_quotes(all_symbols, rich=False)}
+            quotes = {
+                q["ticker"]: q
+                for q in self.stocks.get_quotes(
+                    all_symbols, rich=False, use_cache=not refresh
+                )
+            }
         except Exception as exc:  # noqa: BLE001
             logger.exception("Market overview batch failed: {}", exc)
             quotes = {}

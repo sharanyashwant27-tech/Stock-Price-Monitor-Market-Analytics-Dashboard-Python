@@ -18,14 +18,18 @@ router = APIRouter(tags=["reports"])
 
 
 @router.get("/market/overview", response_model=MarketOverview)
-def market_overview() -> MarketOverview:
-    return MarketOverview(**MarketService().overview())
+def market_overview(
+    refresh: bool = Query(False, description="Bypass server cache and refetch quotes"),
+) -> MarketOverview:
+    return MarketOverview(**MarketService().overview(refresh=refresh))
 
 
 @router.get("/market/indices")
-def market_indices() -> dict:
+def market_indices(
+    refresh: bool = Query(False, description="Bypass server cache and refetch quotes"),
+) -> dict:
     """Fast indices-only feed for live monitoring (cached)."""
-    return MarketService().indices()
+    return MarketService().indices(refresh=refresh)
 
 
 @router.get("/news", response_model=NewsFeedResponse)

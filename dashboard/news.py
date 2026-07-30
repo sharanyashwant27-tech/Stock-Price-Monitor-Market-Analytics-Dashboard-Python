@@ -1,11 +1,21 @@
-"""News integration with sentiment and AI summary."""
-
 from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+# Project root for charts/services; this dir for sibling modules (api_client, ui).
+_HERE = Path(__file__).resolve().parent
+_ROOT = _HERE.parent
+for _p in (str(_ROOT), str(_HERE)):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
+
+# News integration with sentiment and AI summary.
 
 import streamlit as st
 
-from dashboard.api_client import api_get, show_api_error
-from dashboard.ui import hero, inject_styles, section_title
+from api_client import api_get, show_api_error
+from ui import hero, inject_styles, section_title
 
 inject_styles()
 hero("News Integration", "Latest headlines, sentiment scores, and AI summary")
@@ -35,7 +45,7 @@ for article in feed.get("articles") or []:
     with st.container():
         st.markdown(f"**{article.get('title')}**")
         meta = (
-            f"{article.get('publisher') or 'Unknown'} · "
+            f"{article.get('publisher') or 'Unknown'}  |  "
             f"Sentiment: {article.get('sentiment_label')} ({article.get('sentiment_score'):+.2f})"
         )
         st.caption(meta)

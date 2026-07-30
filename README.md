@@ -28,6 +28,7 @@ The **Quick Start** page walks through this path. For real email delivery set `A
 - Real-time monitoring: 30s auto-refresh, live ticker, multi-stock comparison, indices, FX conversion
 - Technical analysis (`ta`): SMA, EMA, RSI, MACD, Bollinger, VWAP, Stochastic, ATR
 - Plotly charts: Candlestick, Line, Scatter, Volume, Moving Average, Bollinger Bands (+ RSI/MACD panels)
+- AI Price Prediction: ensemble Ridge + Random Forest + Gradient Boosting forecast with confidence band
 - Alerts: price above/below, % change, RSI overbought/oversold, volume spike
 - Notifications: Email, Telegram, Desktop (dashboard toast)
 - Portfolio tracker: holdings, P/L, daily gain/loss, allocation, total value
@@ -86,15 +87,15 @@ Or start them separately:
 python -m uvicorn app:app --host 0.0.0.0 --port 8907 --reload
 
 # Terminal 2 — Dashboard (port 8906)
-python -m streamlit run dashboard/home.py --server.port 8906 --server.address 0.0.0.0
+python -m streamlit run streamlit_app.py --server.port 8906 --server.address 0.0.0.0
 ```
 
 | Service   | URL                                      |
 |-----------|------------------------------------------|
-| Dashboard | http://localhost:8906                    |
-| API       | http://localhost:8907                    |
-| OpenAPI   | http://localhost:8907/docs               |
-| Health    | http://localhost:8907/health             |
+| Dashboard | http://127.0.0.1:8906                    |
+| API       | http://127.0.0.1:8907                    |
+| OpenAPI   | http://127.0.0.1:8907/docs               |
+| Health    | http://127.0.0.1:8907/health             |
 
 ## Configuration
 
@@ -166,6 +167,7 @@ On first API startup the database is seeded with sample watchlist symbols (AAPL,
 | GET | `/api/v1/alerts/delivery-status` | Email/Telegram delivery config flags |
 | GET | `/api/v1/market/overview` | Indices & movers |
 | GET | `/api/v1/providers/status` | Active data provider + key flags |
+| GET | `/api/v1/predict/{ticker}` | AI price forecast (`horizon_days`, `model`) |
 | POST | `/api/v1/reports/generate` | Export CSV / Excel / PDF |
 
 Example report body:
@@ -210,16 +212,16 @@ docker compose up --build -d
 
 | Service   | URL                           |
 |-----------|-------------------------------|
-| Dashboard | http://localhost:8906         |
-| API       | http://localhost:8907         |
-| OpenAPI   | http://localhost:8907/docs    |
-| Health    | http://localhost:8907/health  |
+| Dashboard | http://127.0.0.1:8906         |
+| API       | http://127.0.0.1:8907         |
+| OpenAPI   | http://127.0.0.1:8907/docs    |
+| Health    | http://127.0.0.1:8907/health  |
 
 ### Verify README inside the image
 
 ```powershell
 docker compose exec stock-monitor head -n 20 /app/README.md
-docker inspect stock-price-monitor:1.0.1 --format "{{ index .Config.Labels \"org.opencontainers.image.documentation\" }}"
+docker inspect stock-price-monitor:1.0.2 --format "{{ index .Config.Labels \"org.opencontainers.image.documentation\" }}"
 ```
 
 ### Useful commands
@@ -243,7 +245,7 @@ docker compose down -v
 | Item | Value |
 |------|--------|
 | Base image | `python:3.12-slim` |
-| Image tags | `stock-price-monitor:1.0.1` |
+| Image tags | `stock-price-monitor:1.0.2` |
 | README in image | `/app/README.md` |
 | Ports | `8906` (dashboard), `8907` (API) |
 | Volumes | `stock_data`, `stock_exports`, `stock_logs` |
@@ -258,8 +260,8 @@ OCI labels (title, version, source, documentation) point at:
 ### Build the image without Compose
 
 ```powershell
-docker build --build-arg APP_VERSION=1.0.1 -t stock-price-monitor:1.0.1 .
-docker run --rm -p 8906:8906 -p 8907:8907 --name stock-price-monitor stock-price-monitor:1.0.1
+docker build --build-arg APP_VERSION=1.0.2 -t stock-price-monitor:1.0.2 .
+docker run --rm -p 8906:8906 -p 8907:8907 --name stock-price-monitor stock-price-monitor:1.0.2
 ```
 
 ### Troubleshooting
@@ -287,6 +289,7 @@ https://github.com/sharanyashwant27-tech/Stock-Price-Monitor-Market-Analytics-Da
 | Charts | Plotly |
 | Finance API | yfinance (+ optional Alpha Vantage, Finnhub, Twelve Data, Polygon, IEX) |
 | Data Analysis | Pandas, NumPy |
+| AI Prediction | scikit-learn (Ridge, Random Forest, Gradient Boosting) |
 | Technical Indicators | ta |
 | Scheduler | APScheduler |
 | Database | SQLite |

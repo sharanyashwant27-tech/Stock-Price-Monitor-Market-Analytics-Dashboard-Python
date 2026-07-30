@@ -74,7 +74,9 @@ class StockService:
             market_cache.set(cache_key, quote, QUOTE_TTL)
         return quote
 
-    def get_quotes(self, tickers: list[str], *, rich: bool = False) -> list[dict[str, Any]]:
+    def get_quotes(
+        self, tickers: list[str], *, rich: bool = False, use_cache: bool = True
+    ) -> list[dict[str, Any]]:
         symbols = [t.strip().upper() for t in tickers if t and str(t).strip()]
         if not symbols:
             return []
@@ -83,11 +85,12 @@ class StockService:
         missing: list[str] = []
         for symbol in symbols:
             cache_key = f"quote:{self.provider.name}:{int(rich)}:{symbol}"
-            cached = market_cache.get(cache_key)
-            if cached is not None:
-                results_map[symbol] = cached
-            else:
-                missing.append(symbol)
+            if use_cache:
+                cached = market_cache.get(cache_key)
+                if cached is not None:
+                    results_map[symbol] = cached
+                    continue
+            missing.append(symbol)
 
         if missing:
             try:

@@ -1,4 +1,4 @@
-"""Shared Streamlit UI styles and helpers — vibrant market dashboard theme."""
+"""Shared Streamlit UI styles and helpers - vibrant market dashboard theme."""
 
 import streamlit as st
 
@@ -81,12 +81,11 @@ div[data-testid="stHeadingWithActionElements"] *,
 }
 
 section[data-testid="stMain"] p,
-section[data-testid="stMain"] span,
 section[data-testid="stMain"] label,
 section[data-testid="stMain"] .stMarkdown,
-section[data-testid="stMain"] [data-testid="stMarkdownContainer"],
+section[data-testid="stMain"] [data-testid="stMarkdownContainer"] p,
 section[data-testid="stMain"] [data-testid="stWidgetLabel"],
-section[data-testid="stMain"] [data-testid="stWidgetLabel"] * {
+section[data-testid="stMain"] [data-testid="stWidgetLabel"] p {
   color: var(--ink-soft) !important;
 }
 section[data-testid="stMain"] [data-testid="stCaptionContainer"],
@@ -94,7 +93,7 @@ section[data-testid="stMain"] [data-testid="stCaptionContainer"] * {
   color: var(--muted) !important;
 }
 
-/* Sidebar — deep teal night with coral accent rail */
+/* Sidebar - deep teal night with coral accent rail */
 section[data-testid="stSidebar"] {
   background:
     linear-gradient(180deg, #042f2e 0%, #0f766e 48%, #134e4a 100%) !important;
@@ -103,12 +102,16 @@ section[data-testid="stSidebar"] {
 section[data-testid="stSidebar"] > div {
   background: transparent !important;
 }
-section[data-testid="stSidebar"] * {
+section[data-testid="stSidebar"],
+section[data-testid="stSidebar"] p,
+section[data-testid="stSidebar"] span,
+section[data-testid="stSidebar"] label,
+section[data-testid="stSidebar"] [data-testid="stMarkdownContainer"],
+section[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p {
   color: #ecfdf5 !important;
 }
 section[data-testid="stSidebar"] .stSelectbox label,
-section[data-testid="stSidebar"] .stRadio label,
-section[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p {
+section[data-testid="stSidebar"] .stRadio label {
   color: #99f6e4 !important;
 }
 section[data-testid="stSidebar"] [data-testid="stSidebarNavLink"] {
@@ -429,12 +432,12 @@ def section_title(text: str) -> None:
 
 def fmt_money(value: float | None, currency: str = "$") -> str:
     if value is None:
-        return "—"
+        return "-"
     return f"{currency}{value:,.2f}"
 
 
 def fmt_pct(value: float | None) -> str:
     if value is None:
-        return "—"
+        return "-"
     sign = "+" if value >= 0 else ""
     return f"{sign}{value:.2f}%"

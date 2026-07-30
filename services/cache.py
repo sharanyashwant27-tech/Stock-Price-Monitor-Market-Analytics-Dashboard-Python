@@ -27,6 +27,15 @@ class TTLCache:
         with self._lock:
             self._store[key] = (value, time.monotonic() + ttl_seconds)
 
+    def delete(self, key: str) -> None:
+        with self._lock:
+            self._store.pop(key, None)
+
+    def delete_prefix(self, prefix: str) -> None:
+        with self._lock:
+            for key in [k for k in self._store if k.startswith(prefix)]:
+                del self._store[key]
+
     def clear(self) -> None:
         with self._lock:
             self._store.clear()

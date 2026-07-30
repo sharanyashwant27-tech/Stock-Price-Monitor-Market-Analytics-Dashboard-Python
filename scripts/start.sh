@@ -12,6 +12,10 @@ API_PORT="${API_PORT:-8907}"
 API_HOST="${API_HOST:-0.0.0.0}"
 DASHBOARD_PORT="${DASHBOARD_PORT:-8906}"
 
+# Project root must be cwd + PYTHONPATH for streamlit_app.py / package imports
+export PYTHONPATH="${PYTHONPATH:-/app}"
+cd /app 2>/dev/null || cd "$(dirname "$0")/.." || true
+
 export API_BASE_URL="${API_BASE_URL:-http://127.0.0.1:${API_PORT}/api/v1}"
 export API_HEALTH_URL="${API_HEALTH_URL:-http://127.0.0.1:${API_PORT}/health}"
 
@@ -29,9 +33,14 @@ for _ in $(seq 1 45); do
 done
 
 echo "Starting Streamlit dashboard on port ${DASHBOARD_PORT}..."
-streamlit run dashboard/home.py \
+# Root entrypoint avoids ModuleNotFoundError: dashboard when script dir is dashboard/
+streamlit run streamlit_app.py \
   --server.port "${DASHBOARD_PORT}" \
   --server.address 0.0.0.0 \
+  --server.headless true \
+  --server.enableCORS false \
+  --server.enableXsrfProtection false \
+  --server.enableWebsocketCompression false \
   --browser.gatherUsageStats false &
 UI_PID=$!
 

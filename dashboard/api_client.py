@@ -63,7 +63,7 @@ def cached_get(path: str, params: tuple[tuple[str, Any], ...] | None = None) -> 
 
 
 def cached_get_dict(path: str, params: dict | None = None) -> Any:
-    """Convenience wrapper — converts params dict to a hashable tuple for cache."""
+    """Convenience wrapper - converts params dict to a hashable tuple for cache."""
     frozen = tuple(sorted((params or {}).items())) if params else None
     return cached_get(path, frozen)
 

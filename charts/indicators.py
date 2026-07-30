@@ -426,3 +426,81 @@ def portfolio_performance_bar(holdings: list[dict]) -> go.Figure:
     fig = go.Figure(go.Bar(x=tickers, y=gains, marker_color=colors, name="Gain/Loss %"))
     fig.update_layout(title="Holdings Gain/Loss %", height=360, yaxis_title="%", **CHART_LAYOUT)
     return fig
+
+
+def prediction_forecast_chart(
+    history: list[dict],
+    forecast: list[dict],
+    ticker: str,
+    outlook: str = "neutral",
+) -> go.Figure:
+    """Historical close + AI forecast path with confidence band."""
+    fig = go.Figure()
+    if history:
+        fig.add_trace(
+            go.Scatter(
+                x=[p["date"] for p in history],
+                y=[p["close"] for p in history],
+                name="History",
+                mode="lines",
+                line=dict(color="#0f766e", width=2.2),
+            )
+        )
+    if forecast:
+        fig.add_trace(
+            go.Scatter(
+                x=[p["date"] for p in forecast],
+                y=[p["high"] for p in forecast],
+                name="Upper band",
+                mode="lines",
+                line=dict(width=0),
+                showlegend=False,
+                hoverinfo="skip",
+            )
+        )
+        fig.add_trace(
+            go.Scatter(
+                x=[p["date"] for p in forecast],
+                y=[p["low"] for p in forecast],
+                name="Confidence band",
+                mode="lines",
+                line=dict(width=0),
+                fill="tonexty",
+                fillcolor="rgba(249, 115, 22, 0.18)",
+            )
+        )
+        accent = {"bullish": "#16a34a", "bearish": "#e11d48"}.get(outlook, "#ea580c")
+        fig.add_trace(
+            go.Scatter(
+                x=[p["date"] for p in forecast],
+                y=[p["predicted"] for p in forecast],
+                name="AI forecast",
+                mode="lines+markers",
+                line=dict(color=accent, width=2.6, dash="dash"),
+                marker=dict(size=7),
+            )
+        )
+    fig.update_layout(
+        title=f"{ticker} — AI Price Prediction ({outlook})",
+        height=480,
+        legend=dict(orientation="h", yanchor="bottom", y=1.02),
+        **CHART_LAYOUT,
+    )
+    fig.update_yaxes(title_text="Price")
+    return fig
+
+
+def feature_importance_chart(items: list[dict]) -> go.Figure:
+    labels = [i.get("feature") for i in items][::-1]
+    values = [i.get("importance") or 0 for i in items][::-1]
+    fig = go.Figure(
+        go.Bar(
+            x=values,
+            y=labels,
+            orientation="h",
+            marker_color="#0d9488",
+            name="Importance",
+        )
+    )
+    fig.update_layout(title="Top feature importance", height=360, **CHART_LAYOUT)
+    return fig

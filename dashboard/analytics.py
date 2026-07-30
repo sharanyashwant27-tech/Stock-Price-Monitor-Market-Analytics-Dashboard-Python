@@ -1,6 +1,16 @@
-"""Historical charts and technical indicators."""
-
 from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+# Project root for charts/services; this dir for sibling modules (api_client, ui).
+_HERE = Path(__file__).resolve().parent
+_ROOT = _HERE.parent
+for _p in (str(_ROOT), str(_HERE)):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
+
+# Historical charts and technical indicators.
 
 import streamlit as st
 
@@ -17,13 +27,13 @@ from charts.indicators import (
     stochastic_chart,
     volume_chart,
 )
-from dashboard.api_client import api_get, show_api_error
-from dashboard.ui import hero, inject_styles
+from api_client import api_get, show_api_error
+from ui import hero, inject_styles
 
 inject_styles()
 hero(
     "Plotly Charts",
-    "Candlestick · Line · Scatter · Volume · Moving Average · Bollinger Bands",
+    "Candlestick  |  Line  |  Scatter  |  Volume  |  Moving Average  |  Bollinger Bands",
 )
 
 CHART_TYPES = [

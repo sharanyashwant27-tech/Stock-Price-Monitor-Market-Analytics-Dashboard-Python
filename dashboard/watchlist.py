@@ -1,10 +1,20 @@
-"""Watchlist management page."""
-
 from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+# Project root for charts/services; this dir for sibling modules (api_client, ui).
+_HERE = Path(__file__).resolve().parent
+_ROOT = _HERE.parent
+for _p in (str(_ROOT), str(_HERE)):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
+
+# Watchlist management page.
 
 import streamlit as st
 
-from dashboard.api_client import (
+from api_client import (
     api_delete,
     api_patch,
     api_post,
@@ -12,7 +22,7 @@ from dashboard.api_client import (
     clear_api_cache,
     show_api_error,
 )
-from dashboard.ui import fmt_money, fmt_pct, hero, inject_styles, section_title
+from ui import fmt_money, fmt_pct, hero, inject_styles, section_title
 
 inject_styles()
 hero("Watchlist", "Track symbols and refresh live prices")
