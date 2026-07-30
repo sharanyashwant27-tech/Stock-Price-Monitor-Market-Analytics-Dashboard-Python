@@ -184,7 +184,8 @@ Indicator, API, portfolio, alert, and report tests run offline with mocked marke
 
 ## Docker
 
-The image runs **FastAPI** and **Streamlit** in one container (`scripts/start.sh`).
+The image runs **FastAPI** and **Streamlit** in one container (`scripts/start.sh`).  
+`README.md` is copied into the image at **`/app/README.md`** so docs ship with every build.
 
 ### Prerequisites
 
@@ -214,6 +215,13 @@ docker compose up --build -d
 | OpenAPI   | http://localhost:8907/docs    |
 | Health    | http://localhost:8907/health  |
 
+### Verify README inside the image
+
+```powershell
+docker compose exec stock-monitor head -n 20 /app/README.md
+docker inspect stock-price-monitor:1.0.1 --format "{{ index .Config.Labels \"org.opencontainers.image.documentation\" }}"
+```
+
 ### Useful commands
 
 ```powershell
@@ -235,22 +243,32 @@ docker compose down -v
 | Item | Value |
 |------|--------|
 | Base image | `python:3.12-slim` |
-| Local tag | `stock-price-monitor:latest` |
+| Image tags | `stock-price-monitor:1.0.1` |
+| README in image | `/app/README.md` |
 | Ports | `8906` (dashboard), `8907` (API) |
 | Volumes | `stock_data`, `stock_exports`, `stock_logs` |
 | Healthcheck | `GET /health` every 30s |
 | Default market data | `yfinance` (no API key) |
+| Entrypoint | `scripts/start.sh` (CRLF-safe) |
 
-Dockerfile labels point at the GitHub repository:
+OCI labels (title, version, source, documentation) point at:
 
 `https://github.com/sharanyashwant27-tech/Stock-Price-Monitor-Market-Analytics-Dashboard-Python`
 
 ### Build the image without Compose
 
 ```powershell
-docker build -t stock-price-monitor:latest .
-docker run --rm -p 8906:8906 -p 8907:8907 --name stock-price-monitor stock-price-monitor:latest
+docker build --build-arg APP_VERSION=1.0.1 -t stock-price-monitor:1.0.1 .
+docker run --rm -p 8906:8906 -p 8907:8907 --name stock-price-monitor stock-price-monitor:1.0.1
 ```
+
+### Troubleshooting
+
+| Symptom | Fix |
+|---------|-----|
+| `pipefail: invalid option name` | Rebuild — Dockerfile strips CRLF from `scripts/start.sh` |
+| `No module named 'reports.report_generator'` | Ensure `.dockerignore` keeps `reports/**/*.py` |
+| Port already in use | Stop local API/dashboard or change host ports in `docker-compose.yml` |
 
 ## Repository
 

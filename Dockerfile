@@ -1,12 +1,17 @@
 # Stock Price Monitor & Market Analytics Dashboard
 # Multi-service image: FastAPI (8907) + Streamlit (8906)
+# Docs: /app/README.md (copied into the image)
 
 FROM python:3.12-slim
 
+ARG APP_VERSION=1.0.1
+
 LABEL org.opencontainers.image.title="Stock Price Monitor & Market Analytics Dashboard" \
-      org.opencontainers.image.description="FastAPI + Streamlit stock monitoring stack" \
+      org.opencontainers.image.description="FastAPI + Streamlit stock monitoring stack with README" \
       org.opencontainers.image.source="https://github.com/sharanyashwant27-tech/Stock-Price-Monitor-Market-Analytics-Dashboard-Python" \
-      org.opencontainers.image.licenses="MIT"
+      org.opencontainers.image.documentation="https://github.com/sharanyashwant27-tech/Stock-Price-Monitor-Market-Analytics-Dashboard-Python/blob/main/README.md" \
+      org.opencontainers.image.licenses="MIT" \
+      org.opencontainers.image.version="${APP_VERSION}"
 
 WORKDIR /app
 
@@ -14,6 +19,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    APP_VERSION=${APP_VERSION} \
     API_HOST=0.0.0.0 \
     API_PORT=8907 \
     DASHBOARD_PORT=8906 \
@@ -33,14 +39,17 @@ COPY requirements.txt .
 RUN pip install --upgrade pip \
     && pip install -r requirements.txt
 
-# App source (see .dockerignore)
+# Application source + project README (kept in image for in-container docs)
 COPY . .
+COPY README.md /app/README.md
 
-# Runtime dirs + executable entrypoint
+# Runtime dirs + executable entrypoint (strip Windows CRLF if present)
 RUN mkdir -p data logs exports/email_outbox reports \
     && sed -i 's/\r$//' scripts/start.sh \
     && chmod +x scripts/start.sh \
-    && if [ ! -f .env ]; then cp .env.example .env; fi
+    && if [ ! -f .env ]; then cp .env.example .env; fi \
+    && test -f /app/README.md \
+    && echo "Image docs: /app/README.md (v${APP_VERSION})"
 
 EXPOSE 8907 8906
 
