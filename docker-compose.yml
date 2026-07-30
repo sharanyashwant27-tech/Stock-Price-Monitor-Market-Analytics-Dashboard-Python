@@ -1,0 +1,43 @@
+# Stock Price Monitor — Docker Compose
+# Dashboard: http://localhost:8906
+# API / docs: http://localhost:8907/docs
+
+services:
+  stock-monitor:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: stock-price-monitor:latest
+    container_name: stock-price-monitor
+    ports:
+      - "8907:8907"
+      - "8906:8906"
+    # Optional overrides: copy .env.example → .env and uncomment:
+    # env_file: [.env]
+    environment:
+      APP_NAME: Stock Price Monitor
+      API_HOST: 0.0.0.0
+      API_PORT: 8907
+      DASHBOARD_PORT: 8906
+      # In-container clients talk to the co-located API
+      API_BASE_URL: http://127.0.0.1:8907/api/v1
+      API_HEALTH_URL: http://127.0.0.1:8907/health
+      DATABASE_URL: sqlite:///./data/stock_monitor.db
+      MARKET_DATA_PROVIDER: yfinance
+      ALERT_EMAIL_ENABLED: "false"
+    volumes:
+      - stock_data:/app/data
+      - stock_exports:/app/exports
+      - stock_logs:/app/logs
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://127.0.0.1:8907/health"]
+      interval: 30s
+      timeout: 8s
+      retries: 3
+      start_period: 45s
+
+volumes:
+  stock_data:
+  stock_exports:
+  stock_logs:
