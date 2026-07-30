@@ -24,6 +24,7 @@ exports/*
 !exports/.gitkeep
 reports/*
 !reports/.gitkeep
+!reports/**/*.py
 agent-transcripts
 terminals
 *.xlsx

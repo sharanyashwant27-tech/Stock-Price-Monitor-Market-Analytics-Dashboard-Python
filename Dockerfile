@@ -38,6 +38,7 @@ COPY . .
 
 # Runtime dirs + executable entrypoint
 RUN mkdir -p data logs exports/email_outbox reports \
+    && sed -i 's/\r$//' scripts/start.sh \
     && chmod +x scripts/start.sh \
     && if [ ! -f .env ]; then cp .env.example .env; fi
 
