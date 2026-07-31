@@ -55,6 +55,8 @@ def _empty_quote(symbol: str) -> dict[str, Any]:
         "change_percent": None,
         "currency": "USD",
         "exchange": None,
+        "sector": None,
+        "industry": None,
         "provider": "yfinance",
         "fetched_at": datetime.now(timezone.utc),
     }
@@ -129,6 +131,8 @@ class YFinanceProvider(MarketDataProvider):
                     quote["name"] = meta.get("shortName") or meta.get("longName")
                     quote["exchange"] = meta.get("exchange")
                     quote["currency"] = meta.get("currency") or quote["currency"]
+                    quote["sector"] = meta.get("sector") or meta.get("sectorDisp")
+                    quote["industry"] = meta.get("industry") or meta.get("industryDisp")
                     if quote["market_cap"] is None:
                         quote["market_cap"] = safe_float(meta.get("marketCap"))
                     quote["pe_ratio"] = safe_float(meta.get("trailingPE") or meta.get("forwardPE"))

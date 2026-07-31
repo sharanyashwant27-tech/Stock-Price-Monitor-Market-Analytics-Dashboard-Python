@@ -15,7 +15,7 @@ if str(_ROOT) not in sys.path:
     sys.path.insert(0, str(_ROOT))
 
 from dashboard.api_client import check_api_health
-from dashboard.ui import inject_styles
+from dashboard.ui import inject_styles, render_theme_toggle
 
 
 def _page(relative: str) -> Callable[[], None]:
@@ -56,8 +56,14 @@ pages = [
     st.Page(_page("dashboard/watchlist.py"), title="Watchlist"),
     st.Page(_page("dashboard/analytics.py"), title="Analytics"),
     st.Page(_page("dashboard/prediction.py"), title="AI Price Prediction"),
+    st.Page(_page("dashboard/lstm.py"), title="LSTM Forecasting"),
     st.Page(_page("dashboard/compare.py"), title="Compare"),
     st.Page(_page("dashboard/portfolio.py"), title="Portfolio"),
+    st.Page(_page("dashboard/portfolio_optimize.py"), title="Portfolio Optimization"),
+    st.Page(_page("dashboard/risk.py"), title="Risk Analysis"),
+    st.Page(_page("dashboard/market_map.py"), title="Correlation & Sectors"),
+    st.Page(_page("dashboard/insider.py"), title="Insider Trading"),
+    st.Page(_page("dashboard/options.py"), title="Options Chain"),
     st.Page(_page("dashboard/alerts.py"), title="Alerts"),
     st.Page(_page("dashboard/news.py"), title="News"),
     st.Page(_page("dashboard/reports_page.py"), title="Reports"),
@@ -66,6 +72,7 @@ pages = [
 with st.sidebar:
     st.markdown("### Stock Price Monitor")
     st.caption("Vibrant market analytics")
+    render_theme_toggle()
     st.divider()
     if check_api_health():
         st.success("API connected")

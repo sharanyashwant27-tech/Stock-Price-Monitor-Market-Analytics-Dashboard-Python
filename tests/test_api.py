@@ -323,3 +323,442 @@ def test_predict_endpoint(client, monkeypatch):
     body = response.json()
     assert body["ticker"] == "AAPL"
     assert body["outlook"] == "bullish"
+
+
+def test_optimize_endpoint(client, monkeypatch):
+    from datetime import datetime, timezone
+
+    def _fake(
+        self,
+        *,
+        tickers=None,
+        period="1y",
+        risk_free_rate=0.04,
+        objective="max_sharpe",
+        target_return=None,
+        frontier_points=25,
+        use_holdings=False,
+    ):
+        return {
+            "tickers": ["AAPL", "MSFT"],
+            "period": period,
+            "objective": objective,
+            "risk_free_rate": risk_free_rate,
+            "target_return": target_return,
+            "observations": 100,
+            "weights": [
+                {
+                    "ticker": "AAPL",
+                    "weight": 0.6,
+                    "weight_percent": 60.0,
+                    "expected_return": 0.12,
+                    "volatility": 0.2,
+                },
+                {
+                    "ticker": "MSFT",
+                    "weight": 0.4,
+                    "weight_percent": 40.0,
+                    "expected_return": 0.1,
+                    "volatility": 0.18,
+                },
+            ],
+            "expected_return": 0.112,
+            "volatility": 0.17,
+            "sharpe_ratio": 0.42,
+            "efficient_frontier": [
+                {"expected_return": 0.1, "volatility": 0.16, "sharpe_ratio": 0.375}
+            ],
+            "correlation": [
+                {"ticker_a": "AAPL", "ticker_b": "MSFT", "correlation": 0.55}
+            ],
+            "current_portfolio": None,
+            "disclaimer": "test",
+            "generated_at": datetime(2024, 6, 1, tzinfo=timezone.utc),
+            "provider": "mock",
+        }
+
+    monkeypatch.setattr(
+        "api.portfolio_api.PortfolioOptimizationService.optimize",
+        _fake,
+    )
+    response = client.post(
+        "/api/v1/portfolio/optimize",
+        json={
+            "tickers": ["AAPL", "MSFT"],
+            "period": "1y",
+            "objective": "max_sharpe",
+            "risk_free_rate": 0.04,
+        },
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["tickers"] == ["AAPL", "MSFT"]
+    assert abs(sum(w["weight"] for w in body["weights"]) - 1.0) < 1e-9
+
+
+def test_risk_analyze_endpoint(client, monkeypatch):
+    from datetime import datetime, timezone
+
+    def _fake(
+        self,
+        *,
+        tickers=None,
+        use_holdings=False,
+        period="1y",
+        confidence=0.95,
+        risk_free_rate=0.04,
+        benchmark="SPY",
+        weights=None,
+    ):
+        return {
+            "tickers": ["AAPL", "MSFT"],
+            "benchmark": benchmark,
+            "period": period,
+            "confidence": confidence,
+            "risk_free_rate": risk_free_rate,
+            "observations": 100,
+            "weights": [
+                {"ticker": "AAPL", "weight": 0.5, "weight_percent": 50.0},
+                {"ticker": "MSFT", "weight": 0.5, "weight_percent": 50.0},
+            ],
+            "portfolio": {
+                "label": "PORTFOLIO",
+                "total_return": 0.1,
+                "expected_return": 0.12,
+                "volatility": 0.2,
+                "sharpe_ratio": 0.4,
+                "sortino_ratio": 0.5,
+                "var": 0.02,
+                "cvar": 0.03,
+                "max_drawdown": -0.15,
+                "max_drawdown_date": datetime(2024, 3, 1, tzinfo=timezone.utc),
+                "beta": 1.1,
+                "skewness": -0.2,
+                "kurtosis": 1.0,
+                "best_day": 0.03,
+                "worst_day": -0.04,
+                "positive_days_pct": 52.0,
+                "weights": [
+                    {"ticker": "AAPL", "weight": 0.5, "weight_percent": 50.0},
+                    {"ticker": "MSFT", "weight": 0.5, "weight_percent": 50.0},
+                ],
+            },
+            "assets": [
+                {
+                    "ticker": "AAPL",
+                    "label": "AAPL",
+                    "total_return": 0.12,
+                    "expected_return": 0.14,
+                    "volatility": 0.22,
+                    "sharpe_ratio": 0.45,
+                    "sortino_ratio": 0.55,
+                    "var": 0.025,
+                    "cvar": 0.035,
+                    "max_drawdown": -0.18,
+                    "max_drawdown_date": datetime(2024, 2, 1, tzinfo=timezone.utc),
+                    "beta": 1.2,
+                    "skewness": -0.1,
+                    "kurtosis": 0.8,
+                    "best_day": 0.04,
+                    "worst_day": -0.05,
+                    "positive_days_pct": 53.0,
+                }
+            ],
+            "drawdown_series": [
+                {"date": datetime(2024, 1, 2, tzinfo=timezone.utc), "drawdown": 0.0}
+            ],
+            "rolling_volatility_series": [
+                {"date": datetime(2024, 2, 1, tzinfo=timezone.utc), "volatility": 0.2}
+            ],
+            "return_histogram": [
+                {"bin_start": -0.02, "bin_end": 0.0, "count": 10}
+            ],
+            "var_threshold": 0.02,
+            "disclaimer": "test",
+            "generated_at": datetime(2024, 6, 1, tzinfo=timezone.utc),
+            "provider": "mock",
+        }
+
+    monkeypatch.setattr("api.risk_api.RiskAnalysisService.analyze", _fake)
+    response = client.post(
+        "/api/v1/risk/analyze",
+        json={"tickers": ["AAPL", "MSFT"], "period": "1y", "confidence": 0.95},
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["benchmark"] == "SPY"
+    assert body["portfolio"]["var"] == 0.02
+
+
+def test_correlation_endpoint(client, monkeypatch):
+    from datetime import datetime, timezone
+
+    def _fake(self, *, tickers=None, use_holdings=False, period="6mo"):
+        return {
+            "tickers": ["AAPL", "MSFT"],
+            "period": period,
+            "observations": 80,
+            "matrix": [[1.0, 0.5], [0.5, 1.0]],
+            "pairs": [{"ticker_a": "AAPL", "ticker_b": "MSFT", "correlation": 0.5}],
+            "avg_correlation": 0.5,
+            "disclaimer": "test",
+            "generated_at": datetime(2024, 6, 1, tzinfo=timezone.utc),
+            "provider": "mock",
+        }
+
+    monkeypatch.setattr(
+        "services.analytics_service.MarketAnalyticsService.correlation_matrix",
+        _fake,
+    )
+    response = client.post(
+        "/api/v1/analytics/correlation",
+        json={"tickers": ["AAPL", "MSFT"], "period": "6mo"},
+    )
+    assert response.status_code == 200
+    assert response.json()["matrix"][0][1] == 0.5
+
+
+def test_sector_heatmap_endpoint(client, monkeypatch):
+    from datetime import datetime, timezone
+
+    def _fake(self, *, tickers=None, use_holdings=False, period="1mo", metric="period_return"):
+        return {
+            "tickers": ["AAPL", "JPM"],
+            "period": period,
+            "metric": metric,
+            "cells": [
+                {
+                    "ticker": "AAPL",
+                    "name": "Apple",
+                    "sector": "Technology",
+                    "industry": "Consumer Electronics",
+                    "period_return": 0.05,
+                    "day_change": 0.01,
+                    "value": 0.05,
+                    "price": 190.0,
+                    "market_cap": 3e12,
+                }
+            ],
+            "sectors": [
+                {
+                    "sector": "Technology",
+                    "ticker_count": 1,
+                    "avg_value": 0.05,
+                    "best_ticker": "AAPL",
+                    "worst_ticker": "AAPL",
+                    "members": [],
+                }
+            ],
+            "disclaimer": "test",
+            "generated_at": datetime(2024, 6, 1, tzinfo=timezone.utc),
+            "provider": "mock",
+        }
+
+    monkeypatch.setattr(
+        "services.analytics_service.MarketAnalyticsService.sector_heatmap",
+        _fake,
+    )
+    response = client.post(
+        "/api/v1/analytics/sector-heatmap",
+        json={"tickers": ["AAPL", "JPM"], "period": "1mo", "metric": "period_return"},
+    )
+    assert response.status_code == 200
+    assert response.json()["sectors"][0]["sector"] == "Technology"
+
+
+def test_insider_endpoint(client, monkeypatch):
+    from datetime import datetime, timezone
+
+    def _fake(self, ticker, *, limit=50):
+        return {
+            "ticker": ticker.upper(),
+            "transactions": [
+                {
+                    "date": datetime(2024, 6, 1, tzinfo=timezone.utc),
+                    "insider": "Cook Timothy",
+                    "position": "CEO",
+                    "transaction": "Purchase",
+                    "shares": 1000.0,
+                    "value": 150000.0,
+                    "text": "Purchase",
+                    "ownership": "D",
+                    "url": None,
+                    "side": "buy",
+                }
+            ],
+            "purchases_summary": [{"label": "Purchases", "shares": 1000.0, "transactions": 1.0}],
+            "institutional_holders": [
+                {
+                    "date_reported": datetime(2024, 3, 31, tzinfo=timezone.utc),
+                    "holder": "Vanguard",
+                    "pct_held": 0.08,
+                    "shares": 1e9,
+                    "value": 1e11,
+                    "pct_change": 0.01,
+                }
+            ],
+            "major_holders": {
+                "insiders_percent_held": 0.001,
+                "institutions_percent_held": 0.62,
+                "institutions_float_percent_held": 0.63,
+                "institutions_count": 5500.0,
+            },
+            "insider_roster": [],
+            "summary": {
+                "transaction_count": 1,
+                "buy_count": 1,
+                "sell_count": 0,
+                "net_shares": 1000.0,
+                "institutional_holder_count": 1,
+                "insiders_percent_held": 0.001,
+                "institutions_percent_held": 0.62,
+                "institutions_count": 5500.0,
+            },
+            "disclaimer": "test",
+            "generated_at": datetime(2024, 6, 1, tzinfo=timezone.utc),
+            "provider": "mock",
+        }
+
+    monkeypatch.setattr("api.insider_api.InsiderService.get_insider_data", _fake)
+    response = client.get("/api/v1/insider/AAPL", params={"limit": 25})
+    assert response.status_code == 200
+    body = response.json()
+    assert body["ticker"] == "AAPL"
+    assert body["summary"]["buy_count"] == 1
+    assert body["institutional_holders"][0]["holder"] == "Vanguard"
+
+
+def test_options_expirations_endpoint(client, monkeypatch):
+    from datetime import datetime, timezone
+
+    def _fake(self, ticker):
+        return {
+            "ticker": ticker.upper(),
+            "expirations": ["2024-06-21", "2024-07-19"],
+            "underlying_price": 100.0,
+            "generated_at": datetime(2024, 6, 1, tzinfo=timezone.utc),
+            "provider": "mock",
+        }
+
+    monkeypatch.setattr("api.options_api.OptionsService.get_expirations", _fake)
+    response = client.get("/api/v1/options/AAPL/expirations")
+    assert response.status_code == 200
+    assert response.json()["expirations"][0] == "2024-06-21"
+
+
+def test_lstm_endpoint(client, monkeypatch):
+    from datetime import datetime, timezone
+
+    def _fake(
+        self,
+        ticker,
+        *,
+        horizon_days=7,
+        history_period="1y",
+        lookback=20,
+        hidden_size=16,
+        epochs=40,
+    ):
+        return {
+            "ticker": ticker.upper(),
+            "model": "lstm",
+            "history_period": history_period,
+            "horizon_days": horizon_days,
+            "lookback": lookback,
+            "hidden_size": hidden_size,
+            "epochs": epochs,
+            "last_close": 100.0,
+            "last_date": datetime(2024, 6, 1, tzinfo=timezone.utc),
+            "predicted_close": 102.5,
+            "expected_change_percent": 2.5,
+            "outlook": "bullish",
+            "confidence": 62.0,
+            "metrics": {"mae": 1.0, "rmse": 1.2, "r2": 0.4, "mape": 1.1},
+            "training_loss": [{"epoch": 1, "loss": 0.2}, {"epoch": 2, "loss": 0.1}],
+            "final_train_loss": 0.1,
+            "history": [{"date": datetime(2024, 5, 30, tzinfo=timezone.utc), "close": 99.0}],
+            "forecast": [
+                {
+                    "date": datetime(2024, 6, 3, tzinfo=timezone.utc),
+                    "day": 1,
+                    "predicted": 101.0,
+                    "low": 99.0,
+                    "high": 103.0,
+                }
+            ],
+            "disclaimer": "test",
+            "generated_at": datetime(2024, 6, 1, tzinfo=timezone.utc),
+            "provider": "mock",
+        }
+
+    monkeypatch.setattr("api.lstm_api.LSTMForecastService.forecast", _fake)
+    response = client.get(
+        "/api/v1/lstm/AAPL",
+        params={"horizon_days": 5, "lookback": 15, "epochs": 20},
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["model"] == "lstm"
+    assert body["predicted_close"] == pytest.approx(102.5)
+    assert body["training_loss"][1]["loss"] == pytest.approx(0.1)
+
+
+def test_options_chain_endpoint(client, monkeypatch):
+    from datetime import datetime, timezone
+
+    def _fake(self, ticker, *, expiration=None, strike_window=15):
+        return {
+            "ticker": ticker.upper(),
+            "expiration": expiration or "2024-06-21",
+            "expirations": ["2024-06-21", "2024-07-19"],
+            "underlying_price": 100.0,
+            "calls": [
+                {
+                    "contract_symbol": "AAPL240621C00100000",
+                    "side": "call",
+                    "strike": 100.0,
+                    "last_price": 5.0,
+                    "bid": 4.9,
+                    "ask": 5.1,
+                    "mid": 5.0,
+                    "change": 0.1,
+                    "percent_change": 2.0,
+                    "volume": 100.0,
+                    "open_interest": 1000.0,
+                    "implied_volatility": 0.28,
+                    "in_the_money": False,
+                    "last_trade_date": datetime(2024, 6, 1, tzinfo=timezone.utc),
+                    "currency": "USD",
+                }
+            ],
+            "puts": [],
+            "summary": {
+                "call_count": 1,
+                "put_count": 0,
+                "call_volume": 100.0,
+                "put_volume": 0.0,
+                "call_open_interest": 1000.0,
+                "put_open_interest": 0.0,
+                "put_call_volume_ratio": None,
+                "put_call_oi_ratio": None,
+                "atm_strike": 100.0,
+                "atm_call_iv": 0.28,
+                "atm_put_iv": None,
+                "underlying_price": 100.0,
+            },
+            "iv_smile": [{"strike": 100.0, "call_iv": 0.28, "put_iv": None, "mid_iv": 0.28}],
+            "disclaimer": "test",
+            "generated_at": datetime(2024, 6, 1, tzinfo=timezone.utc),
+            "provider": "mock",
+        }
+
+    monkeypatch.setattr("api.options_api.OptionsService.get_chain", _fake)
+    response = client.get(
+        "/api/v1/options/AAPL",
+        params={"expiration": "2024-06-21", "strike_window": 10},
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["ticker"] == "AAPL"
+    assert body["calls"][0]["strike"] == 100.0
+    assert body["summary"]["atm_call_iv"] == pytest.approx(0.28)

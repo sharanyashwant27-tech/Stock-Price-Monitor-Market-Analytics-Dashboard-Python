@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Any
 
 import pandas as pd
@@ -9,7 +10,7 @@ import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 
 
-CHART_LAYOUT = dict(
+LIGHT_CHART_LAYOUT = dict(
     template="plotly_white",
     paper_bgcolor="rgba(255,255,255,0)",
     plot_bgcolor="rgba(240,253,250,0.65)",
@@ -18,6 +19,46 @@ CHART_LAYOUT = dict(
     hovermode="x unified",
     colorway=["#0d9488", "#ea580c", "#0891b2", "#16a34a", "#e11d48", "#f59e0b", "#155e75"],
 )
+
+DARK_CHART_LAYOUT = dict(
+    template="plotly_dark",
+    paper_bgcolor="rgba(15,23,42,0)",
+    plot_bgcolor="rgba(30,41,59,0.72)",
+    font=dict(family="DM Sans, Segoe UI, sans-serif", color="#e2e8f0"),
+    margin=dict(l=40, r=20, t=50, b=40),
+    hovermode="x unified",
+    colorway=["#2dd4bf", "#fb923c", "#38bdf8", "#4ade80", "#fb7185", "#fbbf24", "#67e8f9"],
+)
+
+
+def is_dark_charts() -> bool:
+    """Read dashboard dark-mode flag when Streamlit session is available."""
+    try:
+        import streamlit as st
+
+        return bool(st.session_state.get("dark_mode", False))
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def get_chart_layout() -> dict[str, Any]:
+    return DARK_CHART_LAYOUT if is_dark_charts() else LIGHT_CHART_LAYOUT
+
+
+class _ThemeChartLayout(Mapping):
+    """Unpacks to the active light/dark Plotly layout at call time."""
+
+    def __getitem__(self, key: str) -> Any:
+        return get_chart_layout()[key]
+
+    def __iter__(self):
+        return iter(get_chart_layout())
+
+    def __len__(self) -> int:
+        return len(get_chart_layout())
+
+
+CHART_LAYOUT = _ThemeChartLayout()
 
 def history_to_dataframe(history: dict[str, Any]) -> pd.DataFrame:
     bars = history.get("bars") or []
@@ -490,6 +531,47 @@ def prediction_forecast_chart(
     return fig
 
 
+def lstm_forecast_chart(
+    history: list[dict],
+    forecast: list[dict],
+    ticker: str,
+    outlook: str = "neutral",
+) -> go.Figure:
+    """Historical close + LSTM forecast path with confidence band."""
+    fig = prediction_forecast_chart(history, forecast, ticker, outlook=outlook)
+    fig.update_layout(title=f"{ticker} — LSTM Forecast ({outlook})")
+    # Rename AI forecast trace if present
+    for trace in fig.data:
+        if getattr(trace, "name", None) == "AI forecast":
+            trace.name = "LSTM forecast"
+    return fig
+
+
+def lstm_training_loss_chart(points: list[dict]) -> go.Figure:
+    """Training loss curve across epochs."""
+    fig = go.Figure()
+    if not points:
+        fig.update_layout(title="LSTM Training Loss", height=320, **CHART_LAYOUT)
+        return fig
+    fig.add_trace(
+        go.Scatter(
+            x=[p.get("epoch") for p in points],
+            y=[p.get("loss") for p in points],
+            mode="lines",
+            name="Train loss",
+            line=dict(color="#0d9488", width=2.4),
+        )
+    )
+    fig.update_layout(
+        title="LSTM training loss",
+        height=320,
+        xaxis_title="Epoch",
+        yaxis_title="MSE loss",
+        **CHART_LAYOUT,
+    )
+    return fig
+
+
 def feature_importance_chart(items: list[dict]) -> go.Figure:
     labels = [i.get("feature") for i in items][::-1]
     values = [i.get("importance") or 0 for i in items][::-1]
@@ -503,4 +585,507 @@ def feature_importance_chart(items: list[dict]) -> go.Figure:
         )
     )
     fig.update_layout(title="Top feature importance", height=360, **CHART_LAYOUT)
+    return fig
+
+
+def efficient_frontier_chart(
+    frontier: list[dict],
+    *,
+    optimal: dict | None = None,
+    current: dict | None = None,
+) -> go.Figure:
+    """Plot mean-variance efficient frontier with optional optimal/current points."""
+    fig = go.Figure()
+    if frontier:
+        fig.add_trace(
+            go.Scatter(
+                x=[p.get("volatility") for p in frontier],
+                y=[p.get("expected_return") for p in frontier],
+                mode="lines+markers",
+                name="Efficient frontier",
+                line=dict(color="#0d9488", width=2.4),
+                marker=dict(size=6, color="#0891b2"),
+            )
+        )
+    if optimal:
+        fig.add_trace(
+            go.Scatter(
+                x=[optimal.get("volatility")],
+                y=[optimal.get("expected_return")],
+                mode="markers",
+                name="Optimized",
+                marker=dict(size=14, color="#ea580c", symbol="star"),
+            )
+        )
+    if current:
+        fig.add_trace(
+            go.Scatter(
+                x=[current.get("volatility")],
+                y=[current.get("expected_return")],
+                mode="markers",
+                name="Current portfolio",
+                marker=dict(size=12, color="#6366f1", symbol="diamond"),
+            )
+        )
+    fig.update_layout(
+        title="Efficient Frontier",
+        height=420,
+        xaxis_title="Volatility (ann.)",
+        yaxis_title="Expected return (ann.)",
+        legend=dict(orientation="h", yanchor="bottom", y=1.02),
+        **CHART_LAYOUT,
+    )
+    return fig
+
+
+def optimized_weights_chart(weights: list[dict]) -> go.Figure:
+    """Horizontal bar chart of optimized portfolio weights."""
+    rows = [w for w in weights if (w.get("weight_percent") or 0) > 0.05]
+    rows = sorted(rows, key=lambda w: w.get("weight_percent") or 0)
+    fig = go.Figure(
+        go.Bar(
+            x=[w.get("weight_percent") or 0 for w in rows],
+            y=[w.get("ticker") for w in rows],
+            orientation="h",
+            marker_color="#0f766e",
+            text=[f"{(w.get('weight_percent') or 0):.1f}%" for w in rows],
+            textposition="auto",
+        )
+    )
+    fig.update_layout(
+        title="Optimized Weights",
+        height=max(320, 40 * max(len(rows), 1)),
+        xaxis_title="Weight %",
+        **CHART_LAYOUT,
+    )
+    return fig
+
+
+def drawdown_chart(series: list[dict]) -> go.Figure:
+    """Underwater drawdown chart (fractional drawdown, typically <= 0)."""
+    fig = go.Figure(
+        go.Scatter(
+            x=[p.get("date") for p in series],
+            y=[(p.get("drawdown") or 0) * 100 for p in series],
+            mode="lines",
+            fill="tozeroy",
+            line=dict(color="#e11d48", width=1.8),
+            fillcolor="rgba(225, 29, 72, 0.18)",
+            name="Drawdown %",
+        )
+    )
+    fig.update_layout(
+        title="Portfolio Drawdown",
+        height=360,
+        yaxis_title="Drawdown %",
+        **CHART_LAYOUT,
+    )
+    return fig
+
+
+def rolling_volatility_chart(series: list[dict]) -> go.Figure:
+    """21-day rolling annualized volatility."""
+    fig = go.Figure(
+        go.Scatter(
+            x=[p.get("date") for p in series],
+            y=[(p.get("volatility") or 0) * 100 for p in series],
+            mode="lines",
+            line=dict(color="#0d9488", width=2.2),
+            name="Rolling vol %",
+        )
+    )
+    fig.update_layout(
+        title="Rolling Volatility (21d, ann.)",
+        height=360,
+        yaxis_title="Volatility %",
+        **CHART_LAYOUT,
+    )
+    return fig
+
+
+def return_histogram_chart(bins: list[dict], var_threshold: float | None = None) -> go.Figure:
+    """Daily return histogram with optional historical VaR marker."""
+    centers = [
+        (((b.get("bin_start") or 0) + (b.get("bin_end") or 0)) / 2) * 100 for b in bins
+    ]
+    counts = [b.get("count") or 0 for b in bins]
+    fig = go.Figure(
+        go.Bar(
+            x=centers,
+            y=counts,
+            marker_color="#0891b2",
+            name="Daily returns",
+        )
+    )
+    if var_threshold is not None:
+        fig.add_vline(
+            x=-abs(var_threshold) * 100,
+            line_width=2,
+            line_dash="dash",
+            line_color="#ea580c",
+            annotation_text="VaR",
+            annotation_position="top",
+        )
+    fig.update_layout(
+        title="Daily Return Distribution",
+        height=360,
+        xaxis_title="Daily return %",
+        yaxis_title="Count",
+        **CHART_LAYOUT,
+    )
+    return fig
+
+
+def correlation_heatmap_chart(tickers: list[str], matrix: list[list[float]]) -> go.Figure:
+    """NxN correlation heatmap."""
+    z = matrix or []
+    text = [[f"{v:.2f}" for v in row] for row in z]
+    fig = go.Figure(
+        data=go.Heatmap(
+            z=z,
+            x=tickers,
+            y=tickers,
+            zmin=-1,
+            zmax=1,
+            colorscale=[
+                [0.0, "#e11d48"],
+                [0.5, "#f8fafc"],
+                [1.0, "#0d9488"],
+            ],
+            colorbar=dict(title="ρ"),
+            text=text,
+            texttemplate="%{text}",
+            hovertemplate="%{y} vs %{x}: %{z:.3f}<extra></extra>",
+        )
+    )
+    size = max(420, 48 * max(len(tickers), 1))
+    fig.update_layout(
+        title="Return Correlation Matrix",
+        height=size,
+        xaxis=dict(side="bottom"),
+        yaxis=dict(autorange="reversed"),
+        **CHART_LAYOUT,
+    )
+    return fig
+
+
+def sector_heatmap_chart(cells: list[dict], *, metric_label: str = "Return") -> go.Figure:
+    """Ticker x sector heatmap of performance values (as percent)."""
+    if not cells:
+        fig = go.Figure()
+        fig.update_layout(title="Sector Heatmap", height=360, **CHART_LAYOUT)
+        return fig
+
+    tickers = [c.get("ticker") for c in cells]
+    sectors = sorted({c.get("sector") or "Unknown" for c in cells})
+    # One row per ticker, columns = sectors; value only in matching sector
+    z = []
+    text = []
+    for cell in cells:
+        row = []
+        trow = []
+        for sector in sectors:
+            if (cell.get("sector") or "Unknown") == sector and cell.get("value") is not None:
+                pct = float(cell["value"]) * 100
+                row.append(pct)
+                trow.append(f"{pct:.1f}%")
+            else:
+                row.append(None)
+                trow.append("")
+        z.append(row)
+        text.append(trow)
+
+    fig = go.Figure(
+        data=go.Heatmap(
+            z=z,
+            x=sectors,
+            y=tickers,
+            colorscale=[
+                [0.0, "#e11d48"],
+                [0.5, "#f8fafc"],
+                [1.0, "#16a34a"],
+            ],
+            zmid=0,
+            colorbar=dict(title=f"{metric_label} %"),
+            text=text,
+            texttemplate="%{text}",
+            hovertemplate="Sector %{x}<br>%{y}: %{z:.2f}%<extra></extra>",
+        )
+    )
+    fig.update_layout(
+        title=f"Sector Heatmap ({metric_label})",
+        height=max(400, 36 * max(len(tickers), 1) + 120),
+        yaxis=dict(autorange="reversed"),
+        **CHART_LAYOUT,
+    )
+    return fig
+
+
+def sector_treemap_chart(cells: list[dict], *, metric_label: str = "Return") -> go.Figure:
+    """Hierarchical sector → ticker treemap colored by performance."""
+    if not cells:
+        fig = go.Figure()
+        fig.update_layout(title="Sector Treemap", height=360, **CHART_LAYOUT)
+        return fig
+
+    labels = ["Market"]
+    parents = [""]
+    values = [0]
+    colors = [0.0]
+    customs = [""]
+
+    sectors = sorted({c.get("sector") or "Unknown" for c in cells})
+    for sector in sectors:
+        labels.append(sector)
+        parents.append("Market")
+        values.append(0)
+        colors.append(0.0)
+        customs.append(sector)
+
+    for cell in cells:
+        sector = cell.get("sector") or "Unknown"
+        ticker = cell.get("ticker") or "?"
+        val = cell.get("value")
+        labels.append(ticker)
+        parents.append(sector)
+        # equal size boxes; color encodes performance
+        values.append(1)
+        colors.append(float(val) * 100 if val is not None else 0.0)
+        customs.append(f"{ticker}: {float(val)*100:.2f}%" if val is not None else ticker)
+
+    # Sector box size = member count
+    for i, label in enumerate(labels):
+        if label in sectors:
+            values[i] = max(sum(1 for c in cells if (c.get("sector") or "Unknown") == label), 1)
+    values[0] = sum(values[1 : 1 + len(sectors)])
+
+    fig = go.Figure(
+        go.Treemap(
+            labels=labels,
+            parents=parents,
+            values=values,
+            marker=dict(
+                colors=colors,
+                colorscale=[
+                    [0.0, "#e11d48"],
+                    [0.5, "#f8fafc"],
+                    [1.0, "#16a34a"],
+                ],
+                cmid=0,
+                showscale=True,
+                colorbar=dict(title=f"{metric_label} %"),
+            ),
+            text=customs,
+            textinfo="label+text",
+            hovertemplate="%{label}<br>%{text}<extra></extra>",
+        )
+    )
+    fig.update_layout(title=f"Sector Treemap ({metric_label})", height=480, **CHART_LAYOUT)
+    return fig
+
+
+def insider_activity_chart(transactions: list[dict]) -> go.Figure:
+    """Bar chart of insider buy vs sell share volume by date."""
+    if not transactions:
+        fig = go.Figure()
+        fig.update_layout(title="Insider Activity", height=360, **CHART_LAYOUT)
+        return fig
+
+    buys: dict[str, float] = {}
+    sells: dict[str, float] = {}
+    for t in transactions:
+        raw = t.get("date")
+        if not raw:
+            continue
+        key = str(raw)[:10]
+        shares = abs(float(t.get("shares") or 0))
+        side = (t.get("side") or "").lower()
+        if side == "buy":
+            buys[key] = buys.get(key, 0.0) + shares
+        elif side == "sell":
+            sells[key] = sells.get(key, 0.0) + shares
+
+    dates = sorted(set(buys) | set(sells))
+    fig = go.Figure()
+    fig.add_trace(
+        go.Bar(
+            name="Buys",
+            x=dates,
+            y=[buys.get(d, 0) for d in dates],
+            marker_color="#16a34a",
+        )
+    )
+    fig.add_trace(
+        go.Bar(
+            name="Sells",
+            x=dates,
+            y=[sells.get(d, 0) for d in dates],
+            marker_color="#e11d48",
+        )
+    )
+    fig.update_layout(
+        title="Insider buy / sell volume (shares)",
+        barmode="group",
+        height=380,
+        yaxis_title="Shares",
+        **CHART_LAYOUT,
+    )
+    return fig
+
+
+def options_oi_volume_chart(
+    calls: list[dict],
+    puts: list[dict],
+    *,
+    underlying_price: float | None = None,
+) -> go.Figure:
+    """Open interest by strike for calls and puts."""
+    call_map = {
+        float(c["strike"]): float(c.get("open_interest") or 0)
+        for c in calls
+        if c.get("strike") is not None
+    }
+    put_map = {
+        float(p["strike"]): float(p.get("open_interest") or 0)
+        for p in puts
+        if p.get("strike") is not None
+    }
+    strikes = sorted(set(call_map) | set(put_map))
+    fig = go.Figure()
+    if not strikes:
+        fig.update_layout(title="Options Open Interest", height=360, **CHART_LAYOUT)
+        return fig
+
+    fig.add_trace(
+        go.Bar(
+            name="Call OI",
+            x=strikes,
+            y=[call_map.get(s, 0) for s in strikes],
+            marker_color="#16a34a",
+        )
+    )
+    fig.add_trace(
+        go.Bar(
+            name="Put OI",
+            x=strikes,
+            y=[put_map.get(s, 0) for s in strikes],
+            marker_color="#e11d48",
+        )
+    )
+    if underlying_price is not None:
+        fig.add_vline(
+            x=underlying_price,
+            line_dash="dash",
+            line_color="#0d9488",
+            annotation_text="Spot",
+            annotation_position="top",
+        )
+    fig.update_layout(
+        title="Open interest by strike",
+        barmode="group",
+        height=400,
+        xaxis_title="Strike",
+        yaxis_title="Open interest",
+        **CHART_LAYOUT,
+    )
+    return fig
+
+
+def options_iv_smile_chart(
+    smile: list[dict],
+    *,
+    underlying_price: float | None = None,
+) -> go.Figure:
+    """Implied volatility smile / skew across strikes."""
+    fig = go.Figure()
+    if not smile:
+        fig.update_layout(title="IV Smile", height=360, **CHART_LAYOUT)
+        return fig
+
+    strikes = [p.get("strike") for p in smile]
+    call_iv = [
+        (p.get("call_iv") * 100 if p.get("call_iv") is not None else None) for p in smile
+    ]
+    put_iv = [
+        (p.get("put_iv") * 100 if p.get("put_iv") is not None else None) for p in smile
+    ]
+    mid_iv = [
+        (p.get("mid_iv") * 100 if p.get("mid_iv") is not None else None) for p in smile
+    ]
+    fig.add_trace(
+        go.Scatter(
+            name="Call IV",
+            x=strikes,
+            y=call_iv,
+            mode="lines+markers",
+            line=dict(color="#16a34a"),
+        )
+    )
+    fig.add_trace(
+        go.Scatter(
+            name="Put IV",
+            x=strikes,
+            y=put_iv,
+            mode="lines+markers",
+            line=dict(color="#e11d48"),
+        )
+    )
+    fig.add_trace(
+        go.Scatter(
+            name="OTM IV",
+            x=strikes,
+            y=mid_iv,
+            mode="lines",
+            line=dict(color="#0d9488", width=3, dash="dot"),
+        )
+    )
+    if underlying_price is not None:
+        fig.add_vline(
+            x=underlying_price,
+            line_dash="dash",
+            line_color="#155e75",
+            annotation_text="Spot",
+            annotation_position="top",
+        )
+    fig.update_layout(
+        title="Implied volatility smile",
+        height=400,
+        xaxis_title="Strike",
+        yaxis_title="IV %",
+        **CHART_LAYOUT,
+    )
+    return fig
+
+
+def institutional_holders_chart(holders: list[dict], *, top_n: int = 10) -> go.Figure:
+    """Horizontal bar of top institutional holders by % held."""
+    if not holders:
+        fig = go.Figure()
+        fig.update_layout(title="Institutional Holders", height=360, **CHART_LAYOUT)
+        return fig
+
+    ranked = sorted(
+        holders,
+        key=lambda h: float(h.get("pct_held") or 0),
+        reverse=True,
+    )[:top_n]
+    names = [h.get("holder") or "?" for h in ranked][::-1]
+    pcts = [float(h.get("pct_held") or 0) * 100 for h in ranked][::-1]
+    fig = go.Figure(
+        go.Bar(
+            x=pcts,
+            y=names,
+            orientation="h",
+            marker_color="#0d9488",
+            text=[f"{p:.2f}%" for p in pcts],
+            textposition="outside",
+        )
+    )
+    fig.update_layout(
+        title=f"Top {len(ranked)} institutional holders",
+        height=max(320, 40 * len(ranked) + 80),
+        xaxis_title="% Held",
+        margin=dict(l=160, r=40, t=50, b=40),
+        **{k: v for k, v in CHART_LAYOUT.items() if k != "margin"},
+    )
     return fig

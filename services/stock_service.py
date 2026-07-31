@@ -33,6 +33,8 @@ def _blank_quote(ticker: str, provider: str) -> dict[str, Any]:
         "change_percent": None,
         "currency": "USD",
         "exchange": None,
+        "sector": None,
+        "industry": None,
         "provider": provider,
         "fetched_at": datetime.now(timezone.utc),
     }

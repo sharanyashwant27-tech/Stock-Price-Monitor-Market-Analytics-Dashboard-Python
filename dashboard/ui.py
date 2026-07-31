@@ -404,12 +404,226 @@ section[data-testid="stMain"] .stDownloadButton > button {
   border: none !important;
   font-weight: 700 !important;
 }
+
+/* Theme toggle chip (sidebar) */
+.theme-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.28rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  background: rgba(255, 255, 255, 0.12);
+  color: #ccfbf1 !important;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  margin: 0.15rem 0 0.45rem;
+}
 </style>
 """
 
+DARK_MODE_CSS = """
+<style>
+/* Dark mode — slate / teal night theme */
+:root {
+  --ink: #e2e8f0;
+  --ink-soft: #cbd5e1;
+  --muted: #94a3b8;
+  --paper: #0f172a;
+  --panel: #1e293b;
+  --teal: #2dd4bf;
+  --teal-deep: #5eead4;
+  --cyan: #38bdf8;
+  --sky: #7dd3fc;
+  --coral: #fb923c;
+  --amber: #fbbf24;
+  --rose: #fb7185;
+  --lime: #4ade80;
+  --mint: #134e4a;
+  --sand: #431407;
+  --line: rgba(148, 163, 184, 0.18);
+  --shadow: 0 12px 32px rgba(2, 6, 23, 0.45);
+}
+
+.stApp {
+  color: var(--ink);
+  background:
+    radial-gradient(1100px 520px at 10% -12%, rgba(45, 212, 191, 0.16), transparent 55%),
+    radial-gradient(900px 480px at 95% 0%, rgba(251, 146, 60, 0.14), transparent 52%),
+    radial-gradient(700px 420px at 50% 110%, rgba(56, 189, 248, 0.10), transparent 55%),
+    linear-gradient(165deg, #020617 0%, #0f172a 45%, #042f2e 100%) !important;
+  background-attachment: fixed;
+}
+
+header[data-testid="stHeader"] {
+  background: rgba(2, 6, 23, 0.55) !important;
+  backdrop-filter: blur(8px);
+}
+
+section[data-testid="stMain"],
+section.main,
+div[data-testid="stAppViewContainer"] > .main {
+  color: var(--ink) !important;
+  background: transparent !important;
+}
+section[data-testid="stMain"] .block-container {
+  background: transparent !important;
+}
+
+section[data-testid="stSidebar"] {
+  background:
+    linear-gradient(180deg, #020617 0%, #042f2e 55%, #0f172a 100%) !important;
+  border-right: 3px solid #fb923c !important;
+}
+
+/* Metrics */
+div[data-testid="stMetric"] {
+  background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%) !important;
+  border: 1px solid rgba(45, 212, 191, 0.28) !important;
+  border-top: 3px solid #2dd4bf !important;
+  box-shadow: 0 10px 24px rgba(2, 6, 23, 0.35) !important;
+}
+div[data-testid="stMetric"] label {
+  color: #5eead4 !important;
+}
+div[data-testid="stMetric"] [data-testid="stMetricValue"] {
+  color: #f8fafc !important;
+}
+
+/* Inputs */
+section[data-testid="stMain"] div[data-baseweb="input"] > div,
+section[data-testid="stMain"] div[data-baseweb="select"] > div,
+section[data-testid="stMain"] textarea,
+section[data-testid="stMain"] [data-baseweb="base-input"],
+section[data-testid="stMain"] input,
+section[data-testid="stMain"] [data-testid="stNumberInput"] input {
+  background-color: #1e293b !important;
+  color: #e2e8f0 !important;
+  border-color: rgba(45, 212, 191, 0.35) !important;
+}
+section[data-testid="stMain"] div[data-baseweb="select"] span,
+section[data-testid="stMain"] [data-baseweb="select"] * {
+  color: #e2e8f0 !important;
+}
+
+/* Dataframes / tables */
+div[data-testid="stDataFrame"],
+div[data-testid="stTable"] {
+  border: 1px solid rgba(45, 212, 191, 0.22) !important;
+  box-shadow: 0 8px 20px rgba(2, 6, 23, 0.35) !important;
+  background: #1e293b !important;
+}
+
+/* Expanders / forms */
+div[data-testid="stExpander"] {
+  background: linear-gradient(180deg, #1e293b, #0f172a) !important;
+  border: 1px solid rgba(56, 189, 248, 0.25) !important;
+  box-shadow: 0 6px 16px rgba(2, 6, 23, 0.3) !important;
+}
+div[data-testid="stExpander"] summary {
+  color: #5eead4 !important;
+}
+div[data-testid="stForm"] {
+  background: linear-gradient(180deg, rgba(30,41,59,0.95), rgba(15,23,42,0.95)) !important;
+  border: 1px solid rgba(45, 212, 191, 0.22) !important;
+  box-shadow: 0 8px 22px rgba(2, 6, 23, 0.35) !important;
+}
+
+/* Buttons */
+.stButton > button[kind="secondary"],
+.stButton > button[data-testid="baseButton-secondary"] {
+  background: #431407 !important;
+  color: #ffedd5 !important;
+  border: 1px solid #fb923c !important;
+}
+
+/* Tabs */
+button[data-baseweb="tab"] {
+  color: #94a3b8 !important;
+}
+button[data-baseweb="tab"][aria-selected="true"] {
+  color: #5eead4 !important;
+}
+
+/* Alerts */
+div[data-testid="stAlert"][kind="info"] {
+  background: linear-gradient(90deg, #164e63, #0c4a6e) !important;
+  color: #e0f2fe !important;
+  border-color: #22d3ee !important;
+}
+div[data-testid="stAlert"][kind="success"] {
+  background: linear-gradient(90deg, #14532d, #064e3b) !important;
+  color: #dcfce7 !important;
+  border-color: #4ade80 !important;
+}
+div[data-testid="stAlert"][kind="warning"] {
+  background: linear-gradient(90deg, #7c2d12, #431407) !important;
+  color: #ffedd5 !important;
+  border-color: #fb923c !important;
+}
+div[data-testid="stAlert"][kind="error"] {
+  background: linear-gradient(90deg, #881337, #4c0519) !important;
+  color: #ffe4e6 !important;
+  border-color: #fb7185 !important;
+}
+
+/* Plotly chart frame */
+div[data-testid="stPlotlyChart"] {
+  background: rgba(30, 41, 59, 0.78) !important;
+  border: 1px solid rgba(45, 212, 191, 0.22) !important;
+  box-shadow: 0 10px 24px rgba(2, 6, 23, 0.35) !important;
+}
+
+/* Sliders / checkbox / radio labels stay readable */
+section[data-testid="stMain"] [data-testid="stWidgetLabel"],
+section[data-testid="stMain"] [data-testid="stWidgetLabel"] p,
+section[data-testid="stMain"] .stMarkdown,
+section[data-testid="stMain"] [data-testid="stMarkdownContainer"] p {
+  color: var(--ink-soft) !important;
+}
+
+.theme-chip {
+  background: rgba(45, 212, 191, 0.16);
+  color: #99f6e4 !important;
+  border: 1px solid rgba(45, 212, 191, 0.35);
+}
+</style>
+"""
+
+THEME_KEY = "dark_mode"
+
+
+def ensure_theme_state() -> None:
+    if THEME_KEY not in st.session_state:
+        st.session_state[THEME_KEY] = False
+
+
+def is_dark_mode() -> bool:
+    ensure_theme_state()
+    return bool(st.session_state.get(THEME_KEY, False))
+
+
+def render_theme_toggle() -> None:
+    """Sidebar control to switch light/dark appearance."""
+    ensure_theme_state()
+    st.toggle(
+        "Dark mode",
+        key=THEME_KEY,
+        help="Switch dashboard colors for low-light viewing",
+    )
+    mode = "Dark" if st.session_state.get(THEME_KEY) else "Light"
+    st.markdown(
+        f'<div class="theme-chip">{mode} theme</div>',
+        unsafe_allow_html=True,
+    )
+
 
 def inject_styles() -> None:
+    ensure_theme_state()
     st.markdown(CUSTOM_CSS, unsafe_allow_html=True)
+    if is_dark_mode():
+        st.markdown(DARK_MODE_CSS, unsafe_allow_html=True)
 
 
 def hero(title: str, subtitle: str) -> None:

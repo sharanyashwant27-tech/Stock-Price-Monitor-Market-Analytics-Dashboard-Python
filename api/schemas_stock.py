@@ -63,6 +63,8 @@ class StockQuote(BaseModel):
     change_percent: float | None = None
     currency: str | None = "USD"
     exchange: str | None = None
+    sector: str | None = None
+    industry: str | None = None
     provider: str | None = None
     fetched_at: datetime
 

@@ -11,10 +11,11 @@ sys.path.insert(0, str(ROOT))
 
 # Root entry uses package imports
 from dashboard.api_client import check_api_health  # noqa: E402
-from dashboard.ui import inject_styles  # noqa: E402
+from dashboard.ui import inject_styles, render_theme_toggle  # noqa: E402
 
 assert callable(check_api_health)
 assert callable(inject_styles)
+assert callable(render_theme_toggle)
 
 # Page modules use sibling imports when script dir is dashboard/
 DASH = ROOT / "dashboard"
@@ -31,8 +32,14 @@ pages = [
     "watchlist.py",
     "analytics.py",
     "prediction.py",
+    "lstm.py",
     "compare.py",
     "portfolio.py",
+    "portfolio_optimize.py",
+    "risk.py",
+    "market_map.py",
+    "insider.py",
+    "options.py",
     "alerts.py",
     "news.py",
     "reports_page.py",

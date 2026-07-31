@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
 from api.deps import get_database
+from api.schemas_optimization import OptimizeRequest, OptimizeResponse
 from api.schemas_portfolio import (
     HoldingCreate,
     HoldingOut,
@@ -11,6 +12,7 @@ from api.schemas_portfolio import (
     PaginatedHoldings,
     PortfolioSummary,
 )
+from services.portfolio_optimization_service import PortfolioOptimizationService
 from services.portfolio_service import PortfolioService
 
 router = APIRouter(prefix="/portfolio", tags=["portfolio"])
@@ -34,6 +36,24 @@ def list_holdings(
 @router.get("/summary", response_model=PortfolioSummary)
 def portfolio_summary(db: Session = Depends(get_database)) -> PortfolioSummary:
     return PortfolioSummary(**PortfolioService(db).summary())
+
+
+@router.post("/optimize", response_model=OptimizeResponse)
+def optimize_portfolio(
+    payload: OptimizeRequest,
+    db: Session = Depends(get_database),
+) -> OptimizeResponse:
+    """Markowitz mean-variance optimization (max Sharpe / min vol / target return)."""
+    data = PortfolioOptimizationService(db).optimize(
+        tickers=payload.tickers,
+        period=payload.period,
+        risk_free_rate=payload.risk_free_rate,
+        objective=payload.objective,
+        target_return=payload.target_return,
+        frontier_points=payload.frontier_points,
+        use_holdings=payload.use_holdings,
+    )
+    return OptimizeResponse(**data)
 
 
 @router.post("/holdings", response_model=HoldingOut, status_code=201)

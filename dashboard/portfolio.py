@@ -20,6 +20,7 @@ from ui import fmt_money, fmt_pct, hero, inject_styles, section_title
 
 inject_styles()
 hero("Portfolio", "Track holdings, cost basis, and performance")
+st.caption("Tip: use **Portfolio Optimization** in the sidebar for Markowitz weight suggestions.")
 
 with st.expander("Add holding", expanded=False):
     with st.form("add_holding"):
